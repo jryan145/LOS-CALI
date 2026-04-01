@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Los Cali | The Art of the Detour</title>
+    <!-- React and Babel for browser-side compilation -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Supabase JS Library -->
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Plus+Jakarta+Sans:wght@300;800&display=swap" rel="stylesheet">
+    
+    <style>
+        .font-serif { font-family: 'Playfair Display', serif; font-weight: 800; }
+        .font-sans { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        .custom-scrollbar::-webkit-scrollbar { width: 3px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #fff; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #1B4D3E; border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Supabase Configuration ---
+        const SUPABASE_URL = 'https://wrqetqaetfiqfdbssxig.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_vpF_JIlK30rg400pTMGSmA_dND3L-2w';
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        
+        // Revised Icon Component
+        const Icon = ({ name, size = 24, className = "" }) => {
+            return (
+                <i 
+                    data-lucide={name} 
+                    style={{ width: size, height: size }}
+                    className={`inline-block ${className}`}
+                ></i>
+            );
+        };
+
+        const ROAD_TRIPS = [
+            {
+                id: 'usa-west-4w',
+                title: 'THE PACIFIC SHORELINE',
+                region: 'CALIFORNIA COASTLINE',
+                duration: '28 DAYS',
+                image: 'https://images.unsplash.com/photo-1449034446853-66c86144b0ad?auto=format&fit=crop&q=80&w=2070', 
+                description: 'A sun-drenched odyssey through mid-century motels, coastal fog, and the jagged cliffs of Big Sur.',
+                segments: [
+                    { from: 'LA', to: 'Vegas', time: '4h 15m', stop: 'Peggy Sue’s 50s Diner (Yermo)', visit: 'Liberty Sculpture Park', img: 'https://images.unsplash.com/photo-1470074139654-a294e04628a9?auto=format&fit=crop&q=60&w=800' },
+                    { from: 'Vegas', to: 'Zion', time: '2h 50m', stop: 'Valley of Fire', visit: 'Seven Magic Mountains', img: 'https://images.unsplash.com/photo-1505051508008-923feaf90180?auto=format&fit=crop&q=60&w=800' }
+                ],
+                itinerary: [
+                    { week: 1, focus: 'NEON & DUST', towns: ['Kanab, UT', 'Torrey, UT'], quirk: 'The Belly of the Dragon tunnel.', eat: 'Hell’s Backbone Grill', img: 'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&q=60&w=800' }
+                ]
+            },
+            {
+                id: 'usa-west-8w',
+                title: 'THE MODERNIST FRONTIER',
+                region: 'THE GREAT AMERICAN WEST',
+                duration: '56 DAYS',
+                image: 'https://images.unsplash.com/photo-1505051508008-923feaf90180?auto=format&fit=crop&q=80&w=2070',
+                description: 'A slow-burn exploration of the American West. From the desert modernism of Palm Springs to the alpine lakes.',
+                segments: [{ from: 'LA', to: 'Escalante', time: '7h 20m', stop: 'Rocking V Cafe', visit: 'Red Canyon', img: 'https://images.unsplash.com/photo-1516900448138-898720b936c7?auto=format&fit=crop&q=60&w=800' }],
+                itinerary: [{ week: 1, focus: 'ESCALANTE DRIFT', towns: ['Escalante', 'Moab'], quirk: 'The Singing Canyon.', eat: 'Kiva Coffeehouse', img: 'https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&q=60&w=800' }]
+            },
+            {
+                id: 'europe-immersion',
+                title: 'THE RIVIERA PROTOCOL',
+                region: 'EUROPEAN SHORES',
+                duration: '56 DAYS',
+                image: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&q=80&w=2070',
+                description: 'A high-society crawl through the Mediterranean, from the white sands of Greece to the hidden bistros of the Amalfi.',
+                segments: [{ from: 'Ronda', to: 'Setenil', time: '0h 25m', stop: 'Casa Maria', visit: 'Tajo Gorge', img: 'https://images.unsplash.com/photo-1539037116277-4db20889f2d4?auto=format&fit=crop&q=60&w=800' }],
+                itinerary: [{ week: 1, focus: 'ANDALUSIAN HEAT', towns: ['Ronda', 'Setenil'], quirk: 'Houses built under boulders.', eat: 'Tapas at Casa Maria', img: 'https://images.unsplash.com/photo-1539037116277-4db20889f2d4?auto=format&fit=crop&q=60&w=800' }]
+            }
+        ];
+
+        const MotelSign = () => (
+            <div className="flex flex-col items-center">
+                <div className="bg-white border-[2px] border-[#1B4D3E] px-6 py-2 rounded-lg shadow-[4px_4px_0px_0px_rgba(27,77,62,0.1)] relative transform -rotate-1">
+                    <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-[#1B4D3E] text-white px-2 py-0.5 text-[8px] font-black uppercase tracking-[0.2em] rounded-sm">
+                        Vacancy
+                    </div>
+                    <span className="text-2xl font-serif text-[#1B4D3E] tracking-tighter uppercase italic flex items-center gap-1">
+                        Los <span className="text-2xl">Cali</span>
+                    </span>
+                </div>
+            </div>
+        );
+
+        const Card = ({ trip, onClick }) => (
+            <div 
+                onClick={() => onClick(trip)}
+                className="group relative overflow-hidden bg-white hover:shadow-[0_30px_60px_-15px_rgba(27,77,62,0.1)] transition-all duration-700 cursor-pointer rounded-2xl border border-stone-100"
+            >
+                <div className="aspect-[16/10] w-full bg-[#1B4D3E]/5 overflow-hidden relative">
+                    <img src={trip.image} alt={trip.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000 grayscale-[0.3] group-hover:grayscale-0" />
+                    <div className="absolute top-4 left-4 bg-white/90 border border-[#1B4D3E] px-3 py-1 text-[8px] font-black text-[#1B4D3E] uppercase tracking-[0.2em] rounded-full backdrop-blur-sm">
+                        {trip.duration}
+                    </div>
+                </div>
+                <div className="p-8">
+                    <p className="text-[8px] font-black text-[#1B4D3E]/40 uppercase tracking-[0.3em] mb-2">{trip.region}</p>
+                    <h3 className="text-xl font-serif text-[#1F2937] leading-tight mb-3 group-hover:text-[#1B4D3E] transition-colors">{trip.title}</h3>
+                    <p className="text-stone-400 text-xs font-medium leading-relaxed line-clamp-1 italic font-sans">{trip.description}</p>
+                </div>
+            </div>
+        );
+
+        const ItineraryModal = ({ trip, onClose }) => {
+            useEffect(() => {
+                if (window.lucide) window.lucide.createIcons();
+            }, []);
+
+            if (!trip) return null;
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-stone-900/10 backdrop-blur-md">
+                    <div className="bg-white w-full max-w-5xl h-[85vh] rounded-3xl overflow-hidden flex flex-col shadow-2xl border border-white">
+                        <div className="px-10 py-8 border-b border-stone-50 flex justify-between items-center bg-white">
+                            <div>
+                                <span className="text-[#1B4D3E] text-[10px] font-black tracking-[0.4em] uppercase mb-1 block">{trip.region}</span>
+                                <h2 className="text-4xl font-serif text-[#1F2937] leading-none tracking-tighter">{trip.title}</h2>
+                            </div>
+                            <button onClick={onClose} className="w-12 h-12 flex items-center justify-center bg-stone-50 hover:bg-[#1B4D3E] hover:text-white rounded-full text-stone-300 transition-all">✕</button>
+                        </div>
+                        <div className="flex-1 overflow-y-auto custom-scrollbar p-10">
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                                {trip.itinerary.map((step, idx) => (
+                                    <div key={idx} className="group border-l border-stone-100 pl-8 pb-10">
+                                        <img src={step.img} className="w-full h-48 object-cover rounded-xl mb-6" />
+                                        <h4 className="text-xl font-serif text-[#1F2937] mb-2 uppercase">Week {step.week}: {step.focus}</h4>
+                                        <p className="text-sm text-stone-500 font-bold uppercase">{step.towns.join(' • ')}</p>
+                                        <p className="text-xs text-[#1B4D3E] font-black mt-2">Eat: {step.eat}</p>
+                                        <p className="text-xs text-stone-400 italic mt-4">"{step.quirk}"</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [selectedTrip, setSelectedTrip] = useState(null);
+            const [showPremium, setShowPremium] = useState(false);
+
+            useEffect(() => {
+                // Initialize Lucide icons
+                if (window.lucide) {
+                    window.lucide.createIcons();
+                }
+            }, [showPremium, selectedTrip]);
+
+            // Database connection test
+            useEffect(() => {
+                async function checkConnection() {
+                    const { data, error } = await supabase.from('_test').select('*').limit(1);
+                    if (error) {
+                        console.log('Supabase connection note: Verify table permissions if using private data.');
+                    }
+                }
+                checkConnection();
+            }, []);
+
+            return (
+                <div className="min-h-screen bg-white text-stone-800 font-sans selection:bg-[#1B4D3E] selection:text-white">
+                    <nav className="fixed top-0 w-full z-40 bg-white/80 backdrop-blur-sm border-b border-stone-50">
+                        <div className="max-w-7xl mx-auto px-8 h-24 flex items-center justify-between">
+                            <MotelSign />
+                            <button 
+                                onClick={() => setShowPremium(!showPremium)}
+                                className="bg-stone-50 text-stone-300 px-5 py-2.5 rounded-full hover:bg-[#1B4D3E] hover:text-white transition-all text-[8px] font-black uppercase tracking-[0.2em] flex items-center gap-2"
+                            >
+                                Club Access <Icon name="lock" size={10} />
+                            </button>
+                        </div>
+                    </nav>
+
+                    <main className="pt-48 pb-20 px-8 max-w-7xl mx-auto">
+                        <header className="mb-20 text-center">
+                            <div className="inline-block px-4 py-1.5 bg-stone-50 text-[#1B4D3E] text-[9px] font-black uppercase tracking-[0.4em] rounded-full border border-stone-100">
+                                The Art of the Detour
+                            </div>
+                        </header>
+
+                        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+                            {ROAD_TRIPS.map((trip) => (
+                                <Card key={trip.id} trip={trip} onClick={setSelectedTrip} />
+                            ))}
+                        </section>
+
+                        {showPremium && (
+                            <section className="mt-32 pt-20 border-t border-stone-50">
+                                <h2 className="text-2xl font-serif text-[#1F2937] mb-10">The Curator Suite</h2>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+                                    <div className="bg-stone-50 p-8 rounded-3xl border border-white">
+                                        <Icon name="snowflake" size={24} className="mb-6 text-[#1B4D3E]" />
+                                        <h4 className="text-lg font-serif mb-2">JAPOW Intelligence</h4>
+                                        <p className="text-xs text-stone-400 italic">Live snow tracking.</p>
+                                    </div>
+                                    <div className="bg-stone-50 p-8 rounded-3xl border border-white">
+                                        <Icon name="utensils" size={24} className="mb-6 text-[#1B4D3E]" />
+                                        <h4 className="text-lg font-serif mb-2">Hidden Tables</h4>
+                                        <p className="text-xs text-stone-400 italic">Backroad bistros.</p>
+                                    </div>
+                                    <div className="bg-stone-50 p-8 rounded-3xl border border-white">
+                                        <Icon name="navigation" size={24} className="mb-6 text-[#1B4D3E]" />
+                                        <h4 className="text-lg font-serif mb-2">Archi-Maps</h4>
+                                        <p className="text-xs text-stone-400 italic">Mid-century gems.</p>
+                                    </div>
+                                </div>
+                            </section>
+                        )}
+                    </main>
+
+                    <footer className="bg-white border-t border-stone-50 py-24 px-8 mt-32 text-center">
+                        <MotelSign />
+                        <p className="text-stone-200 text-[8px] font-black uppercase tracking-[0.4em] mt-8">MMXXVI • CALI</p>
+                    </footer>
+
+                    {selectedTrip && <ItineraryModal trip={selectedTrip} onClose={() => setSelectedTrip(null)} />}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
